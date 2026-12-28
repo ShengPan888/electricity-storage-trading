@@ -1,11 +1,14 @@
 import csv
+import contextlib
+import io
 import math
 import random
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from storage_trading.cli import process, read_days, write_csv
+from storage_trading.cli import main, plot_svg, process, read_days, write_csv
 from storage_trading.core import optimize_day, settle, validate_power
 
 
@@ -89,6 +92,25 @@ class StorageTests(unittest.TestCase):
             write_csv(path, ["times", "pred_price"], [{"times": "2026-01-01 00:00:00", "pred_price": 100}])
             with self.assertRaises(ValueError):
                 read_days(path, require_truth=False)
+
+
+    def test_report_axis_keeps_decimals_and_slot_boundaries(self):
+        chart = plot_svg([("price", "#000", [-0.32] + [1.0] * 94 + [3.43])], "price")
+        self.assertIn(">3.43</text>", chart)
+        self.assertIn(">-0.32</text>", chart)
+        self.assertIn(">24:00</text>", chart)
+        # An action in slot 0 spans the whole first slot, then drops vertically.
+        step = plot_svg([("power", "#000", [1000] + [0] * 95)], "power", step=True)
+        self.assertIn('points="65.00,30.00 73.85,30.00 73.85,160.00', step)
+
+    def test_existing_output_gives_message_not_traceback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            stderr = io.StringIO()
+            with mock.patch("sys.argv", ["x", "research-report", "--output", temp]), contextlib.redirect_stderr(stderr):
+                with self.assertRaises(SystemExit) as caught:
+                    main()
+            self.assertEqual(caught.exception.code, 2)
+            self.assertIn("already exists", stderr.getvalue())
 
 
 if __name__ == "__main__":

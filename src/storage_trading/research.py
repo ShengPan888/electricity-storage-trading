@@ -140,10 +140,13 @@ def evaluate(frame, prediction, training_labels):
 
 def reproduce(folder: Path, output: Path):
     if output.exists():
-        raise FileExistsError("Choose a new output directory; existing runs are protected")
+        raise FileExistsError(f"{output} already exists; choose a new --output directory, existing runs are protected")
     cfg_path = Path(__file__).resolve().parents[2] / "configs/phase2_frozen.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-    data = locate_data(folder)
+    data = locate_data(folder, ("features", "labels"))
+    # Check dependencies before creating the protected run directory.
+    versions = {p: importlib.metadata.version(p) for p in
+                ["numpy", "pandas", "lightgbm", "catboost", "scikit-learn", "joblib"]}
     boundary = read_table(data / TABLES["features"], FEATURES)
     labels = read_table(data / TABLES["labels"], ["A"])
     frame = boundary[["times"] + FEATURES].merge(labels[["times", "A"]], on="times", validate="one_to_one")
@@ -153,8 +156,7 @@ def reproduce(folder: Path, output: Path):
     save_json(output / "provenance.json", {
         "inputs": {Path(name).name: hashlib.sha256((data / name).read_bytes()).hexdigest()
                    for name in (TABLES["features"], TABLES["labels"])},
-        "packages": {p: importlib.metadata.version(p) for p in
-                     ["numpy", "pandas", "lightgbm", "catboost", "scikit-learn", "joblib"]},
+        "packages": versions,
         "source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "scope": "Internal development estimate; no official hidden-test scores"})
     records, predictions, profits = [], [], []

@@ -61,7 +61,7 @@ def render_report() -> str:
 
 def build_report(output: Path) -> Path:
     if output.exists():
-        raise FileExistsError("Choose a new directory to preserve previous reports")
+        raise FileExistsError(f"{output} already exists; choose a new --output directory to preserve previous reports")
     page = render_report()
     output.mkdir(parents=True, exist_ok=False)
     path = output / "index.html"

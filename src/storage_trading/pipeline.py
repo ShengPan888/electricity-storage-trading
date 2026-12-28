@@ -32,17 +32,19 @@ def save_json(path: Path, value) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
 
 
-def locate_data(folder: Path) -> Path:
+def locate_data(folder: Path, required: tuple[str, ...] = tuple(TABLES)) -> Path:
+    """Find the data root holding the tables this command actually reads."""
+    names = [TABLES[key] for key in required]
     for candidate in (folder, folder / "to_sais_new", folder / "extracted/to_sais_new"):
-        if all((candidate / name).is_file() for name in TABLES.values()):
+        if all((candidate / name).is_file() for name in names):
             return candidate
     archive = folder / "to_sais_new.zip"
     if not archive.is_file():
-        raise FileNotFoundError("Supply the official archive folder or extracted data root")
+        raise FileNotFoundError(f"No to_sais_new.zip and no folder containing {names} under {folder}")
     destination = folder / "extracted"
     destination.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive) as zipped:
-        for relative in TABLES.values():
+        for relative in names:
             name = "to_sais_new/" + relative
             target = (destination / name).resolve()
             if not target.is_relative_to(destination.resolve()):

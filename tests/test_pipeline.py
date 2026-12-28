@@ -13,7 +13,7 @@ import pandas as pd
 
 from storage_trading.core import optimize_day
 from storage_trading.pipeline import (FEATURES, TABLES, audit_data, build_features,
-                                      fit_before, read_table, validate_submission)
+                                      fit_before, locate_data, read_table, validate_submission)
 
 
 def frame(days=2, start="2025-01-01"):
@@ -93,6 +93,17 @@ class PipelineTests(unittest.TestCase):
             output.iloc[:-1].to_csv(path, index=False)
             with self.assertRaises(ValueError):
                 validate_submission(path, test)
+
+
+    def test_locate_data_only_requires_requested_tables(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for key in ("features", "labels"):
+                (root / TABLES[key]).parent.mkdir(exist_ok=True)
+                (root / TABLES[key]).touch()
+            self.assertEqual(locate_data(root, ("features", "labels")), root)
+            with self.assertRaises(FileNotFoundError):
+                locate_data(root)
 
 
 if __name__ == "__main__":
