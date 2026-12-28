@@ -1,9 +1,11 @@
 @echo off
 cd /d "%~dp0"
-if exist "outputs\real_demo\index.html" (
-    start "" "outputs\real_demo\index.html"
-) else (
-    echo Run this command from the project folder first:
-    echo python run.py real-demo --data-dir D:\saitidata
-    pause
+for %%D in (real_demo legacy_real_demo) do (
+    if exist "outputs\%%D\index.html" (
+        start "" "outputs\%%D\index.html"
+        exit /b 0
+    )
 )
+echo No real-data dashboard found. Run this from the project folder first:
+echo python run.py real-demo --data-dir YOUR_DATA_FOLDER
+pause

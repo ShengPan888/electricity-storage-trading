@@ -33,8 +33,8 @@ const time=i=>`${String(Math.floor(i/4)).padStart(2,'0')}:${String((i%4)*15).pad
 const range=i=>i===null?'不交易':`${time(i)}—${time(i+8)}`;
 const average=(a,start)=>a===null||start===null?null:a.slice(start,start+8).reduce((x,y)=>x+y,0)/8;
 function cell(row,value,cls=''){const e=document.createElement('td');e.textContent=value;e.className=cls;row.append(e)}
-function chart(target,series,{step=false,domain=null,shade=null,labels=null,height=215}={}){
- const w=1120,l=65,r=22,t=16,b=36,h=height,pw=w-l-r,ph=h-t-b;
+function chart(target,series,{step=false,domain=null,shade=null,labels=null,height=215,width=1120}={}){
+ const w=width,l=65,r=22,t=16,b=36,h=height,pw=w-l-r,ph=h-t-b;
  const vals=series.flatMap(s=>s.values),min=domain?domain[0]:Math.min(0,...vals),max=domain?domain[1]:Math.max(...vals);
  const pad=domain?0:(max-min||1)*.12,lo=min-pad,hi=max+pad,span=hi-lo||1;
  const n=labels?labels.length:96,den=labels?Math.max(1,n-1):96;
@@ -58,7 +58,7 @@ function updateDay(){const d=D.sections[sectionIndex].days[dayIndex];$('date').v
  $('day-profit').textContent=d.actualProfit===null?'真实收益待官方评测':`当日结算 ${fmt(d.actualProfit)}`;$('day-profit').className='day-profit '+(d.actualProfit<0?'negative':'positive');
  const series=[{name:'预测价格',color:'#4773b3',values:d.pred}];if(d.actual)series.push({name:'真实价格',color:'#c18d35',values:d.actual});
  chart('price-chart',series,{shade:[[d.charge,d.charge===null?null:d.charge+8,'#e1f0e7'],[d.discharge,d.discharge===null?null:d.discharge+8,'#f7ebd1']],height:245});
- chart('power-chart',[{name:'充放电',color:'#11684c',values:d.power}],{step:true,domain:[-1200,1200],height:175});chart('soc-chart',[{name:'SOC',color:'#81705c',values:d.soc}],{step:true,domain:[0,8500],height:175});
+ chart('power-chart',[{name:'充放电',color:'#11684c',values:d.power}],{step:true,domain:[-1200,1200],height:175,width:560});chart('soc-chart',[{name:'SOC',color:'#81705c',values:d.soc}],{step:true,domain:[0,8500],height:175,width:560});
  if(d.charge===null){$('charge-explain').textContent='预测所有合法时窗价差均不为正，因此不充电。';$('discharge-explain').textContent='当天不交易，结算收益为 0，SOC 始终为 0。'}
  else {const a=average(d.pred,d.charge),b=average(d.pred,d.discharge);$('charge-explain').replaceChildren();$('discharge-explain').replaceChildren();
  for(const [id,title,start] of [['charge-explain','充电',d.charge],['discharge-explain','放电',d.discharge]]){const strong=document.createElement('strong');strong.textContent=`${title} ${range(start)}`;$(id).append(strong,document.createElement('br'),`预测均价 ${fmt(average(d.pred,start))} · 真实均价 ${fmt(average(d.actual,start))}`,document.createElement('br'),title==='充电'?'连续 8 点，每点 -1000；SOC 从 0 升至 8000。':'连续 8 点，每点 +1000；SOC 从 8000 降回 0。')}
